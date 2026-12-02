@@ -111,7 +111,7 @@
     const { data, error } = await sb.functions.invoke('admin-users', { body: { action, ...payload } });
     if (error) {
       let msg = error.message;
-      try { const j = await error.context.json(); msg = MSG[j.error] || j.error || msg; } catch (_) {}
+      try { const j = await error.context.json(); msg = `${MSG[j.error] || j.error}${j.detail ? ' · ' + j.detail : ''} [${j.error}]`; } catch (_) {}
       throw new Error(msg);
     }
     return data;
@@ -192,7 +192,8 @@
   }
 
   function handleAuthError(e) {
-    if (/not an admin|expired/i.test(e.message)) { closeSheet(); sb.auth.signOut(); renderLogin(e.message); return true; }
+    // Only a non-admin account is signed out automatically. Other errors stay on screen so they can be read.
+    if (/not an admin/i.test(e.message)) { closeSheet(); sb.auth.signOut(); renderLogin(e.message); return true; }
     toast(e.message); return false;
   }
 
