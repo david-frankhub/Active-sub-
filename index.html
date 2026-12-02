@@ -253,13 +253,19 @@
         setBusy(btn, false, label);
         $('#formerr').textContent = /database error|duplicate|already/i.test(error.message) ? 'That phone number or email is already registered, or something is invalid.' : error.message;
       } else if (!data.session) {
-        authMode = 'login'; authNotice = 'Account created. Check your email and tap the confirmation link, then log in.'; renderAuth();
+        signupEmail = email; renderSignupCode();
       }
     } else {
       const { error } = await sb.auth.signInWithPassword({ email, password: pw });
       if (error) {
         setBusy(btn, false, label);
-        $('#formerr').textContent = /invalid login/i.test(error.message) ? 'Wrong email or password.' : /not confirmed/i.test(error.message) ? 'Confirm your email first, using the link we sent you.' : error.message;
+        if (/not confirmed/i.test(error.message)) {
+          signupEmail = email;
+          await sb.auth.resend({ type: 'signup', email });
+          renderSignupCode('Your email isn’t verified yet. We’ve sent you a new code.');
+        } else {
+          $('#formerr').textContent = /invalid login/i.test(error.message) ? 'Wrong email or password.' : error.message;
+        }
       }
     }
   }
@@ -326,6 +332,51 @@
     const { error } = await sb.auth.verifyOtp({ email: resetEmail, token, type: 'recovery' });
     if (error) {
       S.recovery = false; setBusy(btn, false, 'Verify code');
+      $('#formerr').textContent = /expired/i.test(error.message) ? 'That code has expired. Request a new one.' : 'That code is not right. Check it and try again.';
+      return;
+    }
+    clearInterval(resendInt);
+    route();
+  }
+  let signupEmail = '';
+  function renderSignupCode(note = '') {
+    mount(`<main class="content">
+      <button class="back" id="backBtn" type="button">← Back</button>
+      <div class="brand"><div class="logo" aria-hidden="true">A</div><span class="brand-name">ActiveSub</span></div>
+      <h1>Verify your email</h1>
+      <p class="sub">We sent a 6-digit code to <strong>${esc(signupEmail)}</strong>. Enter it to activate your account.</p>
+      ${note ? `<div class="notice" role="status">${esc(note)}</div>` : ''}
+      <form id="codeForm" class="fade" novalidate>
+        <div class="field"><div class="field-head"><label for="otp">Verification code</label></div>
+          <input class="input" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="text-align:center;font-size:24px;letter-spacing:.4em;font-weight:600"><div class="err" id="err-otp"></div></div>
+        <div class="formerr" id="formerr" role="alert"></div>
+        <button class="primary" id="submit" type="submit">Verify email</button>
+      </form>
+      <p class="switch"><span id="resendTxt"></span> <button type="button" id="resend" disabled>Resend code</button></p>
+    </main>`);
+    $('#backBtn').addEventListener('click', () => { clearInterval(resendInt); authMode = 'signup'; renderAuth(); });
+    $('#otp').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+    $('#resend').addEventListener('click', resendSignupCode);
+    $('#codeForm').addEventListener('submit', verifySignupCode);
+    startResendTimer();
+    $('#otp').focus();
+  }
+  async function resendSignupCode() {
+    const { error } = await sb.auth.resend({ type: 'signup', email: signupEmail });
+    if (error) {
+      toast(/seconds|rate/i.test(error.message) ? 'Please wait a minute before requesting another code.' : 'Could not resend the code. Try again.');
+      return;
+    }
+    renderSignupCode('A new code is on its way.');
+  }
+  async function verifySignupCode(e) {
+    e.preventDefault(); clearErrs();
+    const token = $('#otp').value.trim();
+    if (token.length !== 6) return bad('otp', 'Enter the 6-digit code from your email');
+    const btn = $('#submit'); setBusy(btn, true, 'Verify email');
+    const { error } = await sb.auth.verifyOtp({ email: signupEmail, token, type: 'signup' });
+    if (error) {
+      setBusy(btn, false, 'Verify email');
       $('#formerr').textContent = /expired/i.test(error.message) ? 'That code has expired. Request a new one.' : 'That code is not right. Check it and try again.';
       return;
     }
