@@ -252,6 +252,10 @@
       if (error) {
         setBusy(btn, false, label);
         $('#formerr').textContent = /database error|duplicate|already/i.test(error.message) ? 'That phone number or email is already registered, or something is invalid.' : error.message;
+      } else if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        // Supabase returns no error for an existing verified email (to hide which emails are registered), so detect it here.
+        setBusy(btn, false, label);
+        $('#formerr').textContent = 'An account with this email already exists. Log in instead.';
       } else if (!data.session) {
         signupEmail = email; renderSignupCode();
       }
