@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0F1C">
+<meta name="description" content="ActiveSub: buy airtime and data for MTN, Airtel, Glo and 9mobile instantly.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>ActiveSub</title>
+<style>
+  :root {
+    --bg: #0A0F1C; --card: #121A2B; --card2: #1A2439; --line: #26324A;
+    --txt: #F5F8FC; --muted: #8A97AD; --acc: #10B981; --acc2: #14B8A6; --err: #F87171; --warn: #F59E0B;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { min-height: 100%; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--txt); -webkit-font-smoothing: antialiased; min-height: 100vh; min-height: 100dvh; position: relative; overflow-x: hidden; }
+  button, input { font: inherit; }
+  button { cursor: pointer; border: 0; background: none; color: inherit; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  a { color: var(--acc); text-decoration: none; font-weight: 600; }
+  a:hover { text-decoration: underline; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hidden { display: none !important; }
+  .glow { position: fixed; width: 300px; height: 260px; left: 50%; top: -140px; margin-left: -150px; background: var(--acc); opacity: .22; filter: blur(110px); border-radius: 50%; pointer-events: none; }
+  .content { position: relative; width: 100%; max-width: 440px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; padding: calc(28px + env(safe-area-inset-top)) 24px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  .content.app { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, var(--acc), var(--acc2)); color: var(--bg); font-weight: 800; font-size: 20px; }
+  .brand-name { font-weight: 600; font-size: 17px; }
+  h1 { font-size: 32px; font-weight: 700; letter-spacing: -.02em; margin-top: 40px; line-height: 1.15; }
+  h2 { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+  h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 26px 0 10px; }
+  .sub { color: var(--muted); font-size: 15px; line-height: 1.5; margin-top: 10px; }
+  .seg { margin-top: 24px; height: 52px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; position: relative; }
+  .seg button { position: relative; z-index: 1; font-size: 15px; font-weight: 600; color: var(--muted); border-radius: 12px; transition: color .2s; }
+  .seg button[aria-selected="true"] { color: var(--txt); }
+  .seg .pill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc(50% - 6px); background: var(--card2); border-radius: 12px; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .seg[data-pos="1"] .pill { transform: translateX(100%); }
+  form { display: flex; flex-direction: column; margin-top: 22px; }
+  .field { display: flex; flex-direction: column; margin-bottom: 14px; }
+  .field-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+  .field-head button { color: var(--acc); font-weight: 600; font-size: 13px; }
+  .input { height: 52px; padding: 0 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--txt); font-size: 16px; width: 100%; transition: border-color .15s, box-shadow .15s; }
+  .input::placeholder { color: #55627A; }
+  .input:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 4px rgba(16,185,129,.14); }
+  .input.invalid { border-color: var(--err); }
+  .err { color: var(--err); font-size: 12px; margin-top: 6px; }
+  .formerr { color: var(--err); font-size: 13px; margin: 4px 0 8px; text-align: center; }
+  .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 2px; }
+  .bars span { height: 4px; border-radius: 2px; background: var(--line); transition: background .2s; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .terms { display: flex; gap: 12px; align-items: flex-start; font-size: 13px; color: var(--muted); line-height: 1.5; margin: 2px 0 4px; cursor: pointer; }
+  .box { width: 20px; height: 20px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); flex-shrink: 0; display: grid; place-items: center; margin-top: 1px; transition: all .15s; }
+  .box svg { opacity: 0; transition: opacity .15s; }
+  .terms input:checked + .box { background: var(--acc); border-color: var(--acc); }
+  .terms input:checked + .box svg { opacity: 1; }
+  .terms input:focus-visible + .box { outline: 2px solid var(--acc); outline-offset: 2px; }
+  .primary { margin-top: 8px; height: 56px; border-radius: 16px; width: 100%; font-size: 16px; font-weight: 600; color: var(--bg); background: linear-gradient(90deg, var(--acc), var(--acc2)); box-shadow: 0 10px 24px rgba(16,185,129,.35); transition: transform .08s, filter .15s; }
+  .primary:hover:not(:disabled) { filter: brightness(1.05); }
+  .primary:active:not(:disabled) { transform: scale(.985); }
+  .secondary { height: 48px; border-radius: 14px; width: 100%; font-size: 15px; font-weight: 600; background: var(--card2); border: 1px solid var(--line); }
+  .switch { text-align: center; font-size: 14px; color: var(--muted); margin-top: auto; padding: 28px 0 20px; }
+  .switch button { color: var(--acc); font-weight: 600; }
+  .notice { margin-top: 18px; padding: 12px 14px; border-radius: 14px; background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.35); font-size: 14px; line-height: 1.45; }
+  .banner { margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.4); font-size: 13px; line-height: 1.5; color: #FCD79A; }
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; background: var(--card2); border: 1px solid var(--line); color: var(--txt); padding: 12px 18px; border-radius: 14px; font-size: 14px; transition: all .25s; pointer-events: none; width: max-content; max-width: 88%; text-align: center; z-index: 30; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .fade { animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .spin { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(10,15,28,.3); border-top-color: var(--bg); border-radius: 50%; animation: rot .7s linear infinite; vertical-align: -3px; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  .app-head { display: flex; align-items: center; justify-content: space-between; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--card2); border: 1px solid var(--line); font-weight: 700; }
+  .greet { font-size: 14px; color: var(--muted); }
+  .wallet { margin-top: 20px; border-radius: 24px; padding: 22px; background: linear-gradient(135deg, #0E7A5A, #0F766E 60%, #134E4A); box-shadow: 0 18px 40px rgba(16,185,129,.18); }
+  .wallet .lbl { font-size: 13px; opacity: .8; }
+  .wallet .bal { font-size: 36px; font-weight: 700; letter-spacing: -.02em; margin: 6px 0 16px; }
+  .wallet button { height: 44px; padding: 0 18px; border-radius: 12px; background: rgba(255,255,255,.16); font-weight: 600; font-size: 14px; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .act { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; text-align: left; display: flex; flex-direction: column; gap: 10px; font-weight: 600; font-size: 15px; }
+  .act .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgba(16,185,129,.14); color: var(--acc); font-size: 18px; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .row { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  .row .t { font-weight: 600; font-size: 15px; }
+  .row .s { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .row .r { text-align: right; font-weight: 600; white-space: nowrap; }
+  .neg { color: var(--txt); } .pos { color: var(--acc); }
+  .badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .b-pending, .b-processing { background: rgba(245,158,11,.15); color: #FBBF24; }
+  .b-success { background: rgba(16,185,129,.15); color: #34D399; }
+  .b-failed { background: rgba(248,113,113,.15); color: var(--err); }
+  .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 28px 12px; line-height: 1.5; }
+  .back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 600; margin-bottom: 14px; height: 36px; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .chip { height: 48px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .chip[aria-pressed="true"] { border-color: var(--acc); background: rgba(16,185,129,.12); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .quick button { padding: 8px 14px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .plan { width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .plan[aria-pressed="true"] { border-color: var(--acc); background: rgba(16,185,129,.12); }
+  .plan .t { font-weight: 600; } .plan .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(10,15,28,.92); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar .in { max-width: 440px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .tabbar button { height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .tabbar button[aria-current="page"] { color: var(--acc); }
+  .tabbar svg { width: 22px; height: 22px; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-width: 440px; background: var(--card); border-radius: 24px 24px 0 0; padding: 22px 24px calc(24px + env(safe-area-inset-bottom)); border: 1px solid var(--line); animation: fade .2s ease; }
+  .sheet h2 { margin-bottom: 14px; }
+  .kv { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .kv span:first-child { color: var(--muted); }
+  .kv:last-of-type { border-bottom: 0; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div id="root"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://bliaazzsfubkdfbvxmze.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_tc1qsAA0obWkGa3hzuToIw_7-Vz68HO'; // publishable key: safe in the browser, protected by row-level security
+  const NETS = { mtn: 'MTN', airtel: 'Airtel', glo: 'Glo', '9mobile': '9mobile' };
+  const NET_COLOR = { mtn: '#FFCC00', airtel: '#E4002B', glo: '#00A94F', '9mobile': '#9BD400' };
+  const ERRORS = {
+    insufficient_funds: 'Your wallet balance is too low for this purchase.',
+    purchases_disabled: 'Purchases are not open yet. Please check back soon.',
+    invalid_phone: 'Enter a valid 11-digit phone number starting with 0.',
+    invalid_amount: 'That amount is not allowed.',
+    invalid_network: 'Choose a network.',
+    plan_unavailable: 'That plan is no longer available. Pick another one.',
+    not_authenticated: 'Your session expired. Please log in again.',
+    wallet_missing: 'Your wallet could not be found. Contact support.'
+  };
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const naira = n => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(n) || 0);
+  const when = d => new Date(d).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const fmtPhone = p => String(p || '').replace(/^(\d{4})(\d{3})(\d{4})$/, '$1 $2 $3');
+  let tt;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3000); }
+  function mount(html) { $('#root').innerHTML = html; window.scrollTo(0, 0); }
+
+  if (!window.supabase) {
+    mount('<main class="content"><h1>Can’t load ActiveSub</h1><p class="sub">Check your internet connection and refresh the page.</p></main>');
+    return;
+  }
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const S = { user: null, profile: null, balance: 0, settings: { purchases_enabled: false, airtime_min: 50, airtime_max: 50000 }, recent: [], tab: 'home', sub: null, recovery: false, hist: { which: 'orders', orders: null, ledger: null } };
+  const D = { net: 'mtn', phone: '', amount: '', plan: null, plans: [], plansNet: null, busy: false };
+  let authMode = 'login', authNotice = '';
+
+  /* ---------- data ---------- */
+  async function loadAccount() {
+    const uid = S.user.id;
+    const [p, w, st, o] = await Promise.all([
+      sb.from('profiles').select('id, full_name, phone, email, role').eq('id', uid).maybeSingle(),
+      sb.from('wallets').select('balance').eq('user_id', uid).maybeSingle(),
+      sb.from('app_settings').select('key, value'),
+      sb.from('orders').select('id, kind, network, plan_name, recipient_phone, amount, status, created_at').order('created_at', { ascending: false }).limit(5)
+    ]);
+    if (p.error || w.error) throw (p.error || w.error);
+    S.profile = p.data; S.balance = w.data ? Number(w.data.balance) : 0;
+    (st.data || []).forEach(r => { S.settings[r.key] = r.value; });
+    S.recent = o.data || [];
+  }
+  async function loadPlans() {
+    const net = D.net; D.plansNet = net; D.plans = []; D.plan = null; D.loadingPlans = true;
+    const { data } = await sb.from('plans').select('id, network, name, validity, price').eq('network', net).order('sort_order').order('price');
+    if (D.plansNet === net) { D.plans = data || []; D.loadingPlans = false; if (S.sub === 'data') renderApp(); }
+  }
+  async function loadHistory() {
+    const [o, l] = await Promise.all([
+      sb.from('orders').select('id, kind, network, plan_name, recipient_phone, amount, status, failure_reason, created_at').order('created_at', { ascending: false }).limit(50),
+      sb.from('wallet_ledger').select('id, kind, amount, balance_after, created_at').order('created_at', { ascending: false }).limit(50)
+    ]);
+    S.hist.orders = o.data || []; S.hist.ledger = l.data || [];
+    if (S.tab === 'history' && !S.sub) renderApp();
+  }
+
+  /* ---------- auth screens ---------- */
+  const fld = (id, label, attrs, extra = '') => `<div class="field"><div class="field-head"><label for="${id}">${label}</label>${extra}</div><input class="input" id="${id}" ${attrs}><div class="err" id="err-${id}"></div></div>`;
+  const strength = pw => { let s = 0; if (pw.length >= 8) s++; if (/\d/.test(pw)) s++; if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 12) s++; return s; };
+
+  function renderAuth() {
+    const su = authMode === 'signup';
+    mount(`<main class="content">
+      <div class="brand"><div class="logo" aria-hidden="true">A</div><span class="brand-name">ActiveSub</span></div>
+      <h1>${su ? 'Create account' : 'Welcome back'}</h1>
+      <p class="sub">${su ? 'Fund once, then buy airtime and data for MTN, Airtel, Glo and 9mobile in seconds.' : 'Sign in to buy airtime and data for MTN, Airtel, Glo and 9mobile instantly.'}</p>
+      <div class="seg" data-pos="${su ? 1 : 0}" role="tablist"><span class="pill"></span>
+        <button type="button" role="tab" aria-selected="${!su}" data-mode="login">Log in</button>
+        <button type="button" role="tab" aria-selected="${su}" data-mode="signup">Create account</button></div>
+      ${authNotice ? `<div class="notice" role="status">${esc(authNotice)}</div>` : ''}
+      <form id="authForm" class="fade" novalidate>
+        ${su ? fld('name', 'Full name', 'placeholder="e.g. Daniel Yakubu" autocomplete="name"') + fld('phone', 'Phone number', 'type="tel" inputmode="numeric" placeholder="080 0000 0000" maxlength="13" autocomplete="tel"') : ''}
+        ${fld('email', 'Email address', 'type="email" placeholder="you@example.com" autocomplete="' + (su ? 'email' : 'username') + '"')}
+        <div class="field"><div class="field-head"><label for="password">Password</label>${su ? '' : '<button type="button" id="forgot">Forgot password?</button>'}</div>
+          <div style="position:relative"><input class="input" id="password" type="password" placeholder="${su ? 'At least 8 characters' : '••••••••'}" autocomplete="${su ? 'new-password' : 'current-password'}" style="padding-right:64px">
+          <button type="button" id="toggle" aria-label="Show password" style="position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--acc);font-size:13px;font-weight:600">Show</button></div>
+          <div class="err" id="err-password"></div>
+          ${su ? '<div class="bars" id="bars"><span></span><span></span><span></span><span></span></div><div class="hint" id="strength">Use 8+ characters with a number</div>' : ''}</div>
+        ${su ? `<label class="terms"><input type="checkbox" id="terms" class="sr"><span class="box" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#0A0F1C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label><div class="err" id="err-terms"></div>` : ''}
+        <div class="formerr" id="formerr" role="alert"></div>
+        <button type="submit" class="primary" id="submit">${su ? 'Create account' : 'Log in'}</button>
+      </form>
+      <p class="switch">${su ? 'Already have an account? <button type="button" data-mode="login">Log in</button>' : 'New to ActiveSub? <button type="button" data-mode="signup">Create an account</button>'}</p>
+    </main>`);
+    document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { authMode = b.dataset.mode; authNotice = ''; renderAuth(); }));
+    $('#toggle').addEventListener('click', () => { const pw = $('#password'), show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; $('#toggle').textContent = show ? 'Hide' : 'Show'; });
+    if (su) $('#password').addEventListener('input', e => {
+      const v = e.target.value, s = strength(v), colors = ['#F87171', '#F59E0B', '#14B8A6', '#10B981'], labels = ['Too weak', 'Weak', 'Good', 'Strong'];
+      document.querySelectorAll('#bars span').forEach((b, i) => b.style.background = i < s ? colors[s - 1] : '');
+      $('#strength').textContent = v ? labels[Math.max(s - 1, 0)] : 'Use 8+ characters with a number';
+      $('#strength').style.color = v ? colors[Math.max(s - 1, 0)] : '';
+    });
+    if (!su) $('#forgot').addEventListener('click', forgotPassword);
+    $('#authForm').addEventListener('submit', submitAuth);
+  }
+  function clearErrs() { document.querySelectorAll('.err').forEach(e => e.textContent = ''); document.querySelectorAll('.input').forEach(i => i.classList.remove('invalid')); const f = $('#formerr'); if (f) f.textContent = ''; }
+  function bad(id, msg) { $('#err-' + id).textContent = msg; const i = $('#' + id); if (i && i.classList) i.classList.add('invalid'); return false; }
+  function setBusy(btn, busy, label) { btn.disabled = busy; btn.innerHTML = busy ? '<span class="spin"></span>' : label; }
+
+  async function submitAuth(e) {
+    e.preventDefault(); clearErrs();
+    const su = authMode === 'signup', email = $('#email').value.trim(), pw = $('#password').value;
+    let ok = true, name = '', phone = '';
+    if (su) {
+      name = $('#name').value.trim(); phone = $('#phone').value.replace(/\s/g, '');
+      if (name.length < 2) ok = bad('name', 'Enter your full name');
+      if (!/^0\d{10}$/.test(phone)) ok = bad('phone', 'Enter an 11-digit number starting with 0');
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email)) ok = bad('email', 'Enter a valid email address');
+    if (pw.length < (su ? 8 : 1)) ok = bad('password', su ? 'Use at least 8 characters' : 'Enter your password');
+    if (su && !$('#terms').checked) { $('#err-terms').textContent = 'Please accept the terms to continue'; ok = false; }
+    if (!ok) return;
+    const btn = $('#submit'), label = su ? 'Create account' : 'Log in';
+    setBusy(btn, true, label);
+    if (su) {
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { full_name: name, phone }, emailRedirectTo: location.origin + '/' } });
+      if (error) {
+        setBusy(btn, false, label);
+        $('#formerr').textContent = /database error|duplicate|already/i.test(error.message) ? 'That phone number or email is already registered, or something is invalid.' : error.message;
+      } else if (!data.session) {
+        authMode = 'login'; authNotice = 'Account created. Check your email and tap the confirmation link, then log in.'; renderAuth();
+      }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+      if (error) {
+        setBusy(btn, false, label);
+        $('#formerr').textContent = /invalid login/i.test(error.message) ? 'Wrong email or password.' : /not confirmed/i.test(error.message) ? 'Confirm your email first, using the link we sent you.' : error.message;
+      }
+    }
+  }
+  async function forgotPassword() {
+    clearErrs();
+    const email = $('#email').value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return bad('email', 'Enter your email above first');
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
+    if (error) $('#formerr').textContent = error.message; else toast('If that email has an account, a reset link is on its way.');
+  }
+  function renderRecovery() {
+    mount(`<main class="content"><div class="brand"><div class="logo" aria-hidden="true">A</div><span class="brand-name">ActiveSub</span></div>
+      <h1>New password</h1><p class="sub">Choose a new password for your account.</p>
+      <form id="recForm" novalidate>${fld('npw', 'New password', 'type="password" placeholder="At least 8 characters" autocomplete="new-password"')}
+      <div class="formerr" id="formerr" role="alert"></div><button class="primary" id="submit" type="submit">Save password</button></form></main>`);
+    $('#recForm').addEventListener('submit', async e => {
+      e.preventDefault(); clearErrs();
+      const pw = $('#npw').value; if (pw.length < 8) return bad('npw', 'Use at least 8 characters');
+      const btn = $('#submit'); setBusy(btn, true, 'Save password');
+      const { error } = await sb.auth.updateUser({ password: pw });
+      if (error) { setBusy(btn, false, 'Save password'); $('#formerr').textContent = error.message; return; }
+      S.recovery = false; toast('Password updated'); route();
+    });
+  }
+
+  /* ---------- app screens ---------- */
+  const IC = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
+    history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
+  };
+  const orderTitle = o => o.kind === 'airtime' ? `${NETS[o.network]} airtime` : `${NETS[o.network]} ${esc(o.plan_name || 'data')}`;
+  const orderRow = o => `<div class="row"><div><div class="t">${orderTitle(o)}</div><div class="s">${esc(fmtPhone(o.recipient_phone))} · ${when(o.created_at)}${o.status === 'failed' && o.failure_reason ? '<br>' + esc(o.failure_reason) : ''}</div></div><div class="r">${naira(o.amount)}<br><span class="badge b-${esc(o.status)}">${o.status === 'failed' ? 'Failed · refunded' : esc(o.status[0].toUpperCase() + o.status.slice(1))}</span></div></div>`;
+  const banner = () => S.settings.purchases_enabled === true ? '' : '<div class="banner">Purchases are not open yet. You can create your account and look around; buying switches on once our network provider is connected.</div>';
+
+  function viewHome() {
+    const first = esc((S.profile?.full_name || 'there').split(' ')[0]);
+    return `<div class="app-head"><div><div class="greet">Welcome back</div><h2>${first}</h2></div><div class="avatar" aria-hidden="true">${esc((S.profile?.full_name || 'A')[0].toUpperCase())}</div></div>
+      <div class="wallet"><div class="lbl">Wallet balance</div><div class="bal">${naira(S.balance)}</div><button data-act="sub" data-v="fund">Fund wallet</button></div>
+      ${banner()}
+      <div class="actions">
+        <button class="act" data-act="sub" data-v="airtime"><span class="ic">☎</span>Buy airtime</button>
+        <button class="act" data-act="sub" data-v="data"><span class="ic">⇅</span>Buy data</button>
+        <button class="act" data-act="tab" data-v="history"><span class="ic">◷</span>History</button>
+        <button class="act" data-act="tab" data-v="account"><span class="ic">☺</span>Account</button></div>
+      <h3>Recent orders</h3>
+      ${S.recent.length ? `<div class="list">${S.recent.map(orderRow).join('')}</div>` : '<div class="empty">No orders yet. Your purchases will show up here.</div>'}`;
+  }
+  const back = '<button class="back" data-act="back">← Back</button>';
+  const netChips = () => `<div class="chips" role="group" aria-label="Network">${Object.keys(NETS).map(n => `<button class="chip" type="button" data-act="net" data-v="${n}" aria-pressed="${D.net === n}"><span class="dot" style="background:${NET_COLOR[n]}"></span>${NETS[n]}</button>`).join('')}</div>`;
+  const phoneField = () => `<div class="field" style="margin-top:20px"><div class="field-head"><label for="rphone">Phone number to recharge</label></div><input class="input" id="rphone" type="tel" inputmode="numeric" maxlength="13" placeholder="080 0000 0000" value="${esc(D.phone)}"><div class="err" id="err-rphone"></div></div>`;
+
+  function viewAirtime() {
+    return `${back}<h2>Buy airtime</h2>${banner()}<h3>Network</h3>${netChips()}${phoneField()}
+      <div class="field"><div class="field-head"><label for="ramount">Amount (₦${S.settings.airtime_min} – ₦${Number(S.settings.airtime_max).toLocaleString('en-NG')})</label></div><input class="input" id="ramount" type="text" inputmode="numeric" maxlength="6" placeholder="e.g. 500" value="${esc(D.amount)}"><div class="err" id="err-ramount"></div>
+      <div class="quick">${[100, 200, 500, 1000, 2000].map(a => `<button type="button" data-act="quick" data-v="${a}">₦${a.toLocaleString('en-NG')}</button>`).join('')}</div></div>
+      <button class="primary" data-act="continue" data-kind="airtime">Continue</button>`;
+  }
+  function viewData() {
+    if (D.plansNet !== D.net) loadPlans();
+    const loading = D.plansNet !== D.net || D.loadingPlans === true;
+    const plans = loading ? '<div class="empty">Loading plans…</div>' : D.plans.length
+      ? `<div class="list">${D.plans.map(p => `<button class="plan" type="button" data-act="plan" data-v="${esc(p.id)}" aria-pressed="${D.plan === p.id}"><div><div class="t">${esc(p.name)}</div><div class="s">${esc(p.validity || '')}</div></div><div class="t">${naira(p.price)}</div></button>`).join('')}</div>`
+      : `<div class="empty">No ${NETS[D.net]} data plans are available yet.</div>`;
+    return `${back}<h2>Buy data</h2>${banner()}<h3>Network</h3>${netChips()}${phoneField()}<h3>Choose a plan</h3>${plans}<div style="height:12px"></div><button class="primary" data-act="continue" data-kind="data" ${D.plan ? '' : 'disabled'}>Continue</button>`;
+  }
+  function viewFund() {
+    return `${back}<h2>Fund wallet</h2><div class="wallet"><div class="lbl">Current balance</div><div class="bal" style="margin-bottom:0">${naira(S.balance)}</div></div>
+      <div class="banner">Wallet funding is being set up. Card and bank-transfer top-ups will appear here once our payment partner is connected. Your balance is safe and nothing is charged until then.</div>`;
+  }
+  function viewHistory() {
+    const h = S.hist, which = h.which;
+    if (h.orders === null) { loadHistory(); }
+    let body;
+    if (h.orders === null) body = '<div class="empty">Loading…</div>';
+    else if (which === 'orders') body = h.orders.length ? `<div class="list">${h.orders.map(orderRow).join('')}</div>` : '<div class="empty">No orders yet.</div>';
+    else body = h.ledger.length ? `<div class="list">${h.ledger.map(l => `<div class="row"><div><div class="t">${{ funding: 'Wallet funding', purchase: 'Purchase', refund: 'Refund', adjustment: 'Adjustment' }[l.kind] || esc(l.kind)}</div><div class="s">${when(l.created_at)} · Balance ${naira(l.balance_after)}</div></div><div class="r ${Number(l.amount) > 0 ? 'pos' : 'neg'}">${Number(l.amount) > 0 ? '+' : '−'}${naira(Math.abs(l.amount))}</div></div>`).join('')}</div>` : '<div class="empty">No wallet activity yet.</div>';
+    return `<h2>History</h2><div class="seg" data-pos="${which === 'orders' ? 0 : 1}" role="tablist"><span class="pill"></span><button type="button" role="tab" aria-selected="${which === 'orders'}" data-act="hist" data-v="orders">Orders</button><button type="button" role="tab" aria-selected="${which === 'ledger'}" data-act="hist" data-v="ledger">Wallet</button></div><div style="height:16px"></div>${body}`;
+  }
+  function viewAccount() {
+    const p = S.profile || {};
+    return `<h2>Account</h2>
+      <div class="field" style="margin-top:20px"><div class="field-head"><label for="aname">Full name</label></div><input class="input" id="aname" value="${esc(p.full_name)}" maxlength="80" autocomplete="name"><div class="err" id="err-aname"></div></div>
+      <button class="secondary" data-act="savename">Save name</button>
+      <div class="list" style="margin-top:20px"><div class="row"><div class="s">Phone</div><div class="t">${esc(fmtPhone(p.phone) || '—')}</div></div><div class="row"><div class="s">Email</div><div class="t" style="overflow-wrap:anywhere;text-align:right">${esc(p.email || '')}</div></div></div>
+      <p class="sub" style="margin-top:18px"><a href="terms.html" target="_blank" rel="noopener">Terms</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+      <div style="height:18px"></div><button class="secondary" data-act="logout" style="color:var(--err)">Log out</button>`;
+  }
+  function renderApp() {
+    let body;
+    if (S.sub === 'airtime') body = viewAirtime(); else if (S.sub === 'data') body = viewData(); else if (S.sub === 'fund') body = viewFund();
+    else body = { home: viewHome, history: viewHistory, account: viewAccount }[S.tab]();
+    const tab = (id, label) => `<button data-act="tab" data-v="${id}" ${S.tab === id && !S.sub ? 'aria-current="page"' : ''}>${IC[id]}${label}</button>`;
+    const active = document.activeElement && document.activeElement.id;
+    mount(`<main class="content app fade">${body}</main><nav class="tabbar" aria-label="Main"><div class="in">${tab('home', 'Home')}${tab('history', 'History')}${tab('account', 'Account')}</div></nav>`);
+    if (active && $('#' + active)) { const el = $('#' + active); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (_) {} }
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- ordering ---------- */
+  function openSheet(html) { closeSheet(); const o = document.createElement('div'); o.className = 'overlay'; o.id = 'overlay'; o.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`; o.addEventListener('click', e => { if (e.target === o && !D.busy) closeSheet(); }); document.body.appendChild(o); }
+  function closeSheet() { const o = $('#overlay'); if (o) o.remove(); }
+  function startOrder(kind) {
+    const phone = D.phone.replace(/\s/g, '');
+    if (!/^0\d{10}$/.test(phone)) return bad('rphone', 'Enter a valid 11-digit phone number');
+    let amount, label;
+    if (kind === 'airtime') {
+      amount = Number(D.amount);
+      if (!Number.isInteger(amount) || amount < S.settings.airtime_min || amount > S.settings.airtime_max) return bad('ramount', `Enter a whole amount from ₦${S.settings.airtime_min} to ₦${Number(S.settings.airtime_max).toLocaleString('en-NG')}`);
+      label = `${NETS[D.net]} airtime`;
+    } else {
+      const p = D.plans.find(x => x.id === D.plan); if (!p) return;
+      amount = Number(p.price); label = `${NETS[D.net]} ${p.name}${p.validity ? ' · ' + p.validity : ''}`;
+    }
+    const enough = S.balance >= amount, canBuy = S.settings.purchases_enabled === true;
+    const key = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+    openSheet(`<h2>Confirm purchase</h2><div class="kv"><span>Item</span><span>${esc(label)}</span></div><div class="kv"><span>Send to</span><span>${esc(fmtPhone(phone))}</span></div><div class="kv"><span>Amount</span><span>${naira(amount)}</span></div><div class="kv"><span>Wallet balance</span><span>${naira(S.balance)}</span></div>
+      ${!canBuy ? '<div class="banner">Purchases are not open yet.</div>' : !enough ? '<div class="banner">Your wallet balance is too low. Fund your wallet first.</div>' : ''}
+      <div class="formerr" id="sheeterr" role="alert"></div>
+      <button class="primary" id="payBtn" ${canBuy && enough ? '' : 'disabled'}>Pay ${naira(amount)}</button><div style="height:10px"></div><button class="secondary" id="cancelBtn">Cancel</button>`);
+    $('#cancelBtn').addEventListener('click', closeSheet);
+    $('#payBtn').addEventListener('click', async () => {
+      if (D.busy) return; D.busy = true; setBusy($('#payBtn'), true, '');
+      const { data, error } = await sb.rpc('place_order', { p_kind: kind, p_network: D.net, p_plan_id: kind === 'data' ? D.plan : null, p_phone: phone, p_amount: kind === 'airtime' ? amount : null, p_idempotency_key: key });
+      D.busy = false;
+      if (error) { setBusy($('#payBtn'), false, `Pay ${naira(amount)}`); $('#sheeterr').textContent = ERRORS[(error.message || '').trim()] || 'Something went wrong. Please try again.'; return; }
+      closeSheet(); D.amount = ''; D.plan = null; S.sub = null; S.tab = 'history'; S.hist = { which: 'orders', orders: null, ledger: null };
+      await loadAccount().catch(() => {}); renderApp(); toast('Order placed. We’ll update its status here.');
+    });
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('input', e => {
+    if (e.target.id === 'rphone') D.phone = e.target.value.replace(/[^\d ]/g, '');
+    else if (e.target.id === 'ramount') D.amount = e.target.value.replace(/\D/g, '');
+  });
+  document.addEventListener('click', async e => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const v = el.dataset.v;
+    switch (el.dataset.act) {
+      case 'tab': S.tab = v; S.sub = null; if (v === 'history') S.hist = { which: S.hist.which, orders: null, ledger: null }; renderApp(); break;
+      case 'sub': S.sub = v; renderApp(); break;
+      case 'back': S.sub = null; renderApp(); break;
+      case 'net': D.net = v; D.plan = null; renderApp(); break;
+      case 'plan': D.plan = v; renderApp(); break;
+      case 'quick': D.amount = v; renderApp(); break;
+      case 'hist': S.hist.which = v; renderApp(); break;
+      case 'continue': clearErrs(); startOrder(el.dataset.kind); break;
+      case 'savename': {
+        clearErrs(); const name = $('#aname').value.trim();
+        if (name.length < 2) return bad('aname', 'Enter your full name');
+        const { error } = await sb.from('profiles').update({ full_name: name }).eq('id', S.user.id);
+        if (error) toast('Could not save. Try again.'); else { S.profile.full_name = name; toast('Name saved'); }
+        break;
+      }
+      case 'logout': await sb.auth.signOut(); break;
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user && !S.recovery && !$('#overlay')) loadAccount().then(() => { if (!S.sub && S.tab === 'home') renderApp(); }).catch(() => {}); });
+
+  /* ---------- routing ---------- */
+  async function route() {
+    if (S.recovery) return renderRecovery();
+    if (!S.user) { Object.assign(D, { phone: '', amount: '', plan: null }); S.profile = null; S.hist = { which: 'orders', orders: null, ledger: null }; S.tab = 'home'; S.sub = null; return renderAuth(); }
+    mount('<main class="content"><div class="empty" style="margin:auto">Loading your account…</div></main>');
+    try { await loadAccount(); renderApp(); }
+    catch (err) { mount('<main class="content"><h1>Something went wrong</h1><p class="sub">We couldn’t load your account. Check your connection and try again.</p><button class="primary" id="retry">Retry</button></main>'); $('#retry').addEventListener('click', route); }
+  }
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') S.recovery = true;
+    const prev = S.user && S.user.id; S.user = session ? session.user : null;
+    if (event === 'TOKEN_REFRESHED' || (event === 'SIGNED_IN' && prev && S.user && prev === S.user.id)) return;
+    setTimeout(route, 0);
+  });
+  sb.auth.getSession().then(({ data }) => { if (!S.user) { S.user = data.session ? data.session.user : null; route(); } });
+
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+})();
+</script>
+</body>
+</html>
