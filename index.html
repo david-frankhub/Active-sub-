@@ -263,12 +263,74 @@
       }
     }
   }
+  let resetEmail = '', resendInt = null;
   async function forgotPassword() {
     clearErrs();
     const email = $('#email').value.trim();
     if (!/^\S+@\S+\.\S+$/.test(email)) return bad('email', 'Enter your email above first');
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
-    if (error) $('#formerr').textContent = error.message; else toast('If that email has an account, a reset link is on its way.');
+    await sendResetCode(email);
+  }
+  async function sendResetCode(email) {
+    // No redirectTo: the "Reset password" email template contains {{ .Token }}, so the user gets a code, not a link.
+    const { error } = await sb.auth.resetPasswordForEmail(email);
+    if (error) {
+      toast(/seconds|rate/i.test(error.message) ? 'Please wait a minute before requesting another code.' : 'Could not send the code. Try again.');
+      return;
+    }
+    resetEmail = email;
+    renderCodeEntry();
+    toast('If that email has an account, a 6-digit code is on its way.');
+  }
+  function startResendTimer(seconds = 60) {
+    clearInterval(resendInt);
+    let left = seconds;
+    const tick = () => {
+      const btn = $('#resend'), txt = $('#resendTxt');
+      if (!btn) { clearInterval(resendInt); return; }
+      btn.disabled = left > 0;
+      btn.textContent = left > 0 ? `Resend in ${left}s` : 'Resend code';
+      txt.textContent = left > 0 ? 'Didn’t get it?' : '';
+      if (left <= 0) clearInterval(resendInt);
+      left--;
+    };
+    tick();
+    resendInt = setInterval(tick, 1000);
+  }
+  function renderCodeEntry() {
+    mount(`<main class="content">
+      <button class="back" id="backBtn" type="button">← Back</button>
+      <div class="brand"><div class="logo" aria-hidden="true">A</div><span class="brand-name">ActiveSub</span></div>
+      <h1>Enter your code</h1>
+      <p class="sub">We sent a 6-digit code to <strong>${esc(resetEmail)}</strong>. It expires in 1 hour.</p>
+      <form id="codeForm" class="fade" novalidate>
+        <div class="field"><div class="field-head"><label for="otp">Verification code</label></div>
+          <input class="input" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="text-align:center;font-size:24px;letter-spacing:.4em;font-weight:600"><div class="err" id="err-otp"></div></div>
+        <div class="formerr" id="formerr" role="alert"></div>
+        <button class="primary" id="submit" type="submit">Verify code</button>
+      </form>
+      <p class="switch"><span id="resendTxt"></span> <button type="button" id="resend" disabled>Resend code</button></p>
+    </main>`);
+    $('#backBtn').addEventListener('click', () => { clearInterval(resendInt); renderAuth(); });
+    $('#otp').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+    $('#resend').addEventListener('click', () => sendResetCode(resetEmail));
+    $('#codeForm').addEventListener('submit', verifyResetCode);
+    startResendTimer();
+    $('#otp').focus();
+  }
+  async function verifyResetCode(e) {
+    e.preventDefault(); clearErrs();
+    const token = $('#otp').value.trim();
+    if (token.length !== 6) return bad('otp', 'Enter the 6-digit code from your email');
+    const btn = $('#submit'); setBusy(btn, true, 'Verify code');
+    S.recovery = true; // set before verifying so the sign-in event opens the new-password screen
+    const { error } = await sb.auth.verifyOtp({ email: resetEmail, token, type: 'recovery' });
+    if (error) {
+      S.recovery = false; setBusy(btn, false, 'Verify code');
+      $('#formerr').textContent = /expired/i.test(error.message) ? 'That code has expired. Request a new one.' : 'That code is not right. Check it and try again.';
+      return;
+    }
+    clearInterval(resendInt);
+    route();
   }
   function renderRecovery() {
     mount(`<main class="content"><div class="brand"><div class="logo" aria-hidden="true">A</div><span class="brand-name">ActiveSub</span></div>
