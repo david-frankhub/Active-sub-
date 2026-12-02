@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0A0F1C">
+<title>ActiveSub Admin</title>
+<style>
+  :root { --bg:#0A0F1C; --card:#121A2B; --card2:#1A2439; --line:#26324A; --txt:#F5F8FC; --muted:#8A97AD; --acc:#10B981; --acc2:#14B8A6; --err:#F87171; --warn:#FBBF24; color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--txt); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  button, input { font: inherit; }
+  button { cursor: pointer; border: 0; background: none; color: inherit; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 20px 60px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .logo { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--acc), var(--acc2)); color: var(--bg); font-weight: 800; }
+  .tag { font-size: 11px; font-weight: 700; color: var(--warn); border: 1px solid rgba(251,191,36,.4); background: rgba(251,191,36,.1); padding: 3px 8px; border-radius: 99px; margin-left: 6px; }
+  h1 { font-size: 26px; letter-spacing: -.02em; margin: 26px 0 6px; }
+  .muted { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .input { height: 48px; padding: 0 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); color: var(--txt); font-size: 15px; width: 100%; font-weight: 400; }
+  .input:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 4px rgba(16,185,129,.14); }
+  .btn { height: 46px; padding: 0 18px; border-radius: 12px; font-weight: 600; font-size: 15px; width: 100%; background: linear-gradient(90deg, var(--acc), var(--acc2)); color: var(--bg); }
+  .btn.ghost { background: var(--card2); border: 1px solid var(--line); color: var(--txt); }
+  .btn.danger { background: rgba(248,113,113,.15); border: 1px solid rgba(248,113,113,.5); color: var(--err); }
+  .btn.small { width: auto; height: 36px; padding: 0 14px; font-size: 13px; }
+  .err { color: var(--err); font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .search { margin: 22px 0 14px; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .user { width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  .user:hover { border-color: rgba(16,185,129,.5); }
+  .user .n { font-weight: 600; font-size: 15px; }
+  .user .s { font-size: 12px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+  .user .r { text-align: right; font-weight: 600; white-space: nowrap; font-size: 14px; }
+  .badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: var(--card2); color: var(--muted); }
+  .badge.admin { color: var(--warn); background: rgba(251,191,36,.12); }
+  .badge.banned { color: var(--err); background: rgba(248,113,113,.12); }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 14px; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; z-index: 40; }
+  .sheet { width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 24px 24px 0 0; padding: 22px 22px 30px; }
+  .sheet h2 { font-size: 20px; margin-bottom: 4px; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .kv span:first-child { color: var(--muted); }
+  .kv span:last-child { text-align: right; overflow-wrap: anywhere; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 20px 0 8px; }
+  .mini { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .mini .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .pos { color: var(--acc); } .neg { color: var(--txt); }
+  .actions { display: grid; gap: 10px; margin-top: 22px; }
+  .confirm { margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid rgba(248,113,113,.4); background: rgba(248,113,113,.06); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 16px); opacity: 0; background: var(--card2); border: 1px solid var(--line); padding: 12px 18px; border-radius: 14px; font-size: 14px; transition: all .25s; pointer-events: none; z-index: 50; max-width: 90%; text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://bliaazzsfubkdfbvxmze.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_tc1qsAA0obWkGa3hzuToIw_7-Vz68HO';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const naira = n => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(Number(n) || 0);
+  const when = d => new Date(d).toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const fmtPhone = p => String(p || '').replace(/^(\d{4})(\d{3})(\d{4})$/, '$1 $2 $3');
+  const MSG = {
+    forbidden: 'This account is not an admin.',
+    not_authenticated: 'Your session has expired. Log in again.',
+    cannot_delete_self: 'You can’t delete your own admin account.',
+    cannot_delete_admin: 'Admin accounts can’t be deleted from here.'
+  };
+
+  let tt;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3000); }
+
+  // Every call goes through the Edge Function, which checks the caller is an admin on the server.
+  async function api(action, payload = {}) {
+    const { data, error } = await sb.functions.invoke('admin-users', { body: { action, ...payload } });
+    if (error) {
+      let msg = error.message;
+      try { const j = await error.context.json(); msg = MSG[j.error] || j.error || msg; } catch (_) {}
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  /* ---------- screens ---------- */
+  function renderLogin(msg = '') {
+    $('#root').innerHTML = `
+      <div class="head"><div class="brand"><div class="logo">A</div>ActiveSub<span class="tag">ADMIN</span></div></div>
+      <h1>Admin login</h1>
+      <p class="muted">Only admin accounts can open this dashboard.</p>
+      <form id="login" class="card" style="margin-top:22px" novalidate>
+        <label class="field">Email<input class="input" id="email" type="email" autocomplete="username"></label>
+        <label class="field">Password<input class="input" id="password" type="password" autocomplete="current-password"></label>
+        <button class="btn" id="go" type="submit">Log in</button>
+        <div class="err" id="lerr">${esc(msg)}</div>
+      </form>`;
+    $('#login').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = $('#go'); btn.disabled = true; btn.textContent = 'Logging in…';
+      const { error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#password').value });
+      if (error) { btn.disabled = false; btn.textContent = 'Log in'; $('#lerr').textContent = 'Wrong email or password.'; return; }
+      enter();
+    });
+  }
+
+  function renderDashboard() {
+    $('#root').innerHTML = `
+      <div class="head"><div class="brand"><div class="logo">A</div>ActiveSub<span class="tag">ADMIN</span></div>
+        <button class="btn ghost small" id="logout">Log out</button></div>
+      <h1>Users</h1>
+      <p class="muted">Search by name, email or phone. The 100 most recent accounts show when the search is empty.</p>
+      <input class="input search" id="search" type="search" placeholder="Search name, email or phone" autocomplete="off">
+      <div class="list" id="list"><div class="empty">Loading…</div></div>`;
+    $('#logout').addEventListener('click', () => sb.auth.signOut());
+    let st;
+    $('#search').addEventListener('input', e => { clearTimeout(st); st = setTimeout(() => loadUsers(e.target.value.trim()), 300); });
+  }
+
+  async function loadUsers(q = '') {
+    const list = $('#list'); if (!list) return;
+    try {
+      const { users } = await api('list', { q });
+      if (!users.length) { list.innerHTML = '<div class="empty">No users found.</div>'; return; }
+      list.innerHTML = users.map(u => `
+        <button class="user" data-id="${esc(u.id)}">
+          <div style="min-width:0"><div class="n">${esc(u.full_name || 'No name yet')}</div>
+            <div class="s">${esc(u.email || '')}${u.phone ? ' · ' + esc(fmtPhone(u.phone)) : ''}</div>
+            ${u.role === 'admin' ? '<span class="badge admin">Admin</span>' : ''}</div>
+          <div class="r">${naira(u.balance)}<div class="s" style="margin-top:3px">Joined ${esc(when(u.created_at))}</div></div>
+        </button>`).join('');
+      list.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => openUser(b.dataset.id)));
+    } catch (e) {
+      if (/not an admin|expired/i.test(e.message)) { await sb.auth.signOut(); renderLogin(e.message); return; }
+      list.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    }
+  }
+
+  /* ---------- user detail ---------- */
+  function closeSheet() { const o = $('#overlay'); if (o) o.remove(); }
+  function openSheet(inner) {
+    closeSheet();
+    const o = document.createElement('div');
+    o.className = 'overlay'; o.id = 'overlay';
+    o.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${inner}</div>`;
+    o.addEventListener('click', e => { if (e.target === o) closeSheet(); });
+    document.body.appendChild(o);
+  }
+
+  async function openUser(id) {
+    try {
+      const d = await api('detail', { user_id: id });
+      const p = d.profile, banned = d.banned;
+      const orders = d.orders.length
+        ? d.orders.map(o => `<div class="mini"><div><div>${esc(o.kind === 'airtime' ? 'Airtime' : (o.plan_name || 'Data'))} · ${esc(o.network.toUpperCase())}</div>
+            <div class="s">${esc(fmtPhone(o.recipient_phone))} · ${esc(when(o.created_at))} · ${esc(o.status)}</div></div><div>${naira(o.amount)}</div></div>`).join('')
+        : '<div class="muted">No orders.</div>';
+      const ledger = d.ledger.length
+        ? d.ledger.map(l => `<div class="mini"><div><div>${esc(l.kind)}</div><div class="s">${esc(when(l.created_at))}</div></div>
+            <div class="${Number(l.amount) > 0 ? 'pos' : 'neg'}">${Number(l.amount) > 0 ? '+' : '−'}${naira(Math.abs(l.amount))}</div></div>`).join('')
+        : '<div class="muted">No wallet activity.</div>';
+      const isAdmin = p.role === 'admin';
+
+      openSheet(`
+        <div class="head"><h2>${esc(p.full_name || 'No name yet')}</h2><button class="btn ghost small" id="close">Close</button></div>
+        <div>${banned ? '<span class="badge banned">Suspended</span>' : ''} ${isAdmin ? '<span class="badge admin">Admin</span>' : ''}</div>
+        <div style="margin-top:14px">
+          <div class="kv"><span>Email</span><span>${esc(p.email || '—')}</span></div>
+          <div class="kv"><span>Phone</span><span>${esc(fmtPhone(p.phone) || '—')}</span></div>
+          <div class="kv"><span>Wallet balance</span><span>${naira(d.balance)}</span></div>
+          <div class="kv"><span>Joined</span><span>${esc(when(p.created_at))}</span></div>
+          <div class="kv"><span>User ID</span><span style="font-size:11px">${esc(p.id)}</span></div>
+        </div>
+        <h3>Recent orders</h3>${orders}
+        <h3>Wallet activity</h3>${ledger}
+        ${isAdmin ? '' : `
+        <div class="actions">
+          <button class="btn ghost" id="suspend">${banned ? 'Unsuspend account' : 'Suspend account'}</button>
+          <button class="btn danger" id="delopen">Delete user</button>
+        </div>
+        <div class="confirm hidden" id="confirmBox">
+          <p class="muted" style="color:var(--txt)">This permanently deletes the login, profile, wallet, orders and wallet history for <strong>${esc(p.email || p.full_name || 'this user')}</strong>. It can’t be undone.</p>
+          <label class="field" style="margin-top:12px">Type DELETE to confirm<input class="input" id="delText" autocomplete="off"></label>
+          <button class="btn danger" id="delgo" disabled>Delete permanently</button>
+        </div>`}
+        <div class="err" id="serr"></div>`);
+
+      $('#close').addEventListener('click', closeSheet);
+      if (isAdmin) return;
+      $('#suspend').addEventListener('click', async () => {
+        try {
+          await api(banned ? 'unsuspend' : 'suspend', { user_id: id });
+          closeSheet(); toast(banned ? 'Account unsuspended' : 'Account suspended'); loadUsers($('#search')?.value.trim() || '');
+        } catch (e) { $('#serr').textContent = e.message; }
+      });
+      $('#delopen').addEventListener('click', () => { $('#confirmBox').classList.remove('hidden'); $('#delText').focus(); });
+      $('#delText').addEventListener('input', e => { $('#delgo').disabled = e.target.value.trim() !== 'DELETE'; });
+      $('#delgo').addEventListener('click', async () => {
+        const btn = $('#delgo'); btn.disabled = true; btn.textContent = 'Deleting…';
+        try {
+          await api('delete', { user_id: id });
+          closeSheet(); toast('User deleted'); loadUsers($('#search')?.value.trim() || '');
+        } catch (e) { btn.disabled = false; btn.textContent = 'Delete permanently'; $('#serr').textContent = e.message; }
+      });
+    } catch (e) {
+      if (/not an admin|expired/i.test(e.message)) { closeSheet(); await sb.auth.signOut(); renderLogin(e.message); return; }
+      toast(e.message);
+    }
+  }
+
+  /* ---------- boot ---------- */
+  async function enter() {
+    renderDashboard();
+    await loadUsers('');
+  }
+  sb.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') { closeSheet(); renderLogin(); } });
+  sb.auth.getSession().then(({ data }) => (data.session ? enter() : renderLogin()));
+})();
+</script>
+</body>
+  </html>
