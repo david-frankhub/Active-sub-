@@ -298,7 +298,6 @@
       <div class="wallet"><div class="lbl">Wallet balance</div><div class="bal">${naira(S.balance)}</div><button data-act="sub" data-v="fund">Fund wallet</button></div>
       ${banner()}
       ${promoCard()}
-      ${whatsappCard()}
       <div class="actions">
         <button class="act" data-act="sub" data-v="airtime"><span class="ic">☎</span>Buy airtime</button>
         <button class="act" data-act="sub" data-v="data"><span class="ic">⇅</span>Buy data</button>
@@ -349,6 +348,14 @@
       <p class="sub" style="margin-top:18px"><a href="terms.html" target="_blank" rel="noopener">Terms</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
       <div style="height:18px"></div><button class="secondary" data-act="logout" style="color:var(--err)">Log out</button>`;
   }
+  // Fixed WhatsApp button: stays on screen while the page scrolls (number comes from the "support" setting).
+  function waFloat() {
+    const wa = String((S.settings.support || {}).whatsapp || '').replace(/\D/g, '').replace(/^0/, '234');
+    if (!wa) return '';
+    const text = encodeURIComponent('Hello ActiveSub, I need help.');
+    return `<a class="wa-float" href="https://wa.me/${wa}?text=${text}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A0F1C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.6-.8L3 21l1.9-5.1A8.4 8.4 0 1 1 21 11.5z"/></svg></a>`;
+  }
+
   function renderApp() {
     let body;
     if (S.sub === 'airtime') body = viewAirtime(); else if (S.sub === 'data') body = viewData(); else if (S.sub === 'fund') body = viewFund();
@@ -360,7 +367,7 @@
     const item = (v, label, icon, on) => `<button data-act="nav" data-v="${v}" ${on ? 'aria-current="page"' : ''}>${icon}<span>${label}</span></button>`;
     const bar = `<nav class="tabbar" aria-label="Main"><div class="in">${item('data', 'Data', NAV_IC.data, S.sub === 'data')}${item('airtime', 'Airtime', NAV_IC.airtime, S.sub === 'airtime')}<button class="fab" data-act="nav" data-v="home" aria-label="Home">${IC.home}</button>${item('history', 'History', IC.history, !S.sub && S.tab === 'history')}${item('account', 'Account', IC.account, !S.sub && S.tab === 'account')}</div></nav>`;
     const active = document.activeElement && document.activeElement.id;
-    mount(`<main class="content app fade">${body}</main>${bar}`);
+    mount(`<main class="content app fade">${body}</main>${bar}${waFloat()}`);
     if (active && $('#' + active)) { const el = $('#' + active); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (_) {} }
     window.scrollTo(0, 0);
   }
