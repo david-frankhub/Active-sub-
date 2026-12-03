@@ -520,7 +520,7 @@
     if (!S.user) { Object.assign(D, { phone: '', amount: '', plan: null }); S.profile = null; S.hist = { which: 'orders', orders: null, ledger: null }; S.tab = 'home'; S.sub = null; return renderAuth(); }
     mount('<main class="content"><div class="empty" style="margin:auto">Loading your account…</div></main>');
     try { await loadAccount(); if (!isProfileComplete(S.profile)) return renderCompleteProfile(); renderApp(); }
-    catch (err) { mount('<main class="content"><h1>Something went wrong</h1><p class="sub">We couldn’t load your account. Check your connection and try again.</p><p id="loadErr" style="font-size:12px;color:#F87171;word-break:break-word;user-select:text;margin:12px 0">${esc((err && (err.message || err.details || err.hint)) || String(err))}</p><button class="primary" id="retry">Retry</button><button class="secondary" id="loadLogout" style="margin-top:10px">Log out</button></main>'); $('#retry').addEventListener('click', route); $('#loadLogout').addEventListener('click', () => sb.auth.signOut()); }
+    catch (err) { mount('<main class="content"><h1>Something went wrong</h1><p class="sub">We couldn’t load your account. Check your connection and try again.</p><p id="loadErr" style="font-size:12px;color:#F87171;word-break:break-word;user-select:text;margin:12px 0">' + esc((err && (err.message || err.details || err.hint)) || String(err)) + '</p><button class="primary" id="retry">Retry</button><button class="secondary" id="loadLogout" style="margin-top:10px">Log out</button></main>'); $('#retry').addEventListener('click', route); $('#loadLogout').addEventListener('click', () => sb.auth.signOut()); }
   }
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') S.recovery = true;
