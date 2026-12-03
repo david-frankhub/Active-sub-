@@ -188,14 +188,23 @@
           <div class="r">${naira(u.balance)}<div class="s" style="margin-top:3px">Joined ${esc(when(u.created_at))}</div></div>
         </button>`).join('');
       list.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => openUser(b.dataset.id)));
-    } catch (e) { handleAuthError(e) || (list.innerHTML = `<div class="empty">${esc(e.message)}</div>`); }
+    } catch (e) {
+      handleAuthError(e);
+      list.innerHTML = `<div class="card" style="font-size:14px;line-height:1.5">
+        <strong>Something went wrong</strong>
+        <p id="errText" style="margin:10px 0;word-break:break-word;user-select:text;color:var(--err)">${esc(e.message)}</p>
+        <button class="btn ghost small" id="copyErr" type="button">Copy error</button>
+        <button class="btn ghost small" id="retry" type="button" style="margin-left:8px">Try again</button>
+      </div>`;
+      $('#copyErr').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText($('#errText').textContent); toast('Error copied'); }
+        catch (_) { toast('Select the text and copy it manually'); }
+      });
+      $('#retry').addEventListener('click', () => refresh());
+    }
   }
 
-  function handleAuthError(e) {
-    // Only a non-admin account is signed out automatically. Other errors stay on screen so they can be read.
-    if (/not an admin/i.test(e.message)) { closeSheet(); sb.auth.signOut(); renderLogin(e.message); return true; }
-    toast(e.message); return false;
-  }
+  function handleAuthError(e) { toast(e.message); return false; }
 
   /* ---------- user detail ---------- */
   function closeSheet() { const o = $('#overlay'); if (o) o.remove(); }
@@ -307,4 +316,4 @@
 })();
 </script>
 </body>
-  </html>
+</html>
