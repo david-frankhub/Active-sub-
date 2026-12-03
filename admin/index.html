@@ -106,14 +106,31 @@
   let tt;
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3000); }
 
-  // Every call goes through the Edge Function, which checks the admin role on the server.
-  async function api(action, payload = {}) {
-    const { data, error } = await sb.functions.invoke('admin-users', { body: { action, ...payload } });
+  // Every call is a database function that checks the admin role itself, using the signed-in admin's session.
+  const FRIENDLY = {
+    forbidden: 'This account is not an admin.',
+    cannot_change_self: 'You can’t change your own admin account.',
+    cannot_change_admin: 'Admin accounts can’t be changed from here.',
+    not_found: 'That user no longer exists.'
+  };
+  async function api(action, p = {}) {
+    const calls = {
+      counts: () => sb.rpc('admin_user_counts'),
+      list: () => sb.rpc('admin_list_users', { p_filter: p.filter || 'all' }),
+      detail: () => sb.rpc('admin_user_detail', { p_user: p.user_id }),
+      suspend: () => sb.rpc('admin_set_status', { p_user: p.user_id, p_action: 'suspend' }),
+      ban: () => sb.rpc('admin_set_status', { p_user: p.user_id, p_action: 'ban' }),
+      unsuspend: () => sb.rpc('admin_set_status', { p_user: p.user_id, p_action: 'unsuspend' }),
+      unban: () => sb.rpc('admin_set_status', { p_user: p.user_id, p_action: 'unban' }),
+      delete: () => sb.rpc('admin_delete_user', { p_user: p.user_id })
+    };
+    const { data, error } = await calls[action]();
     if (error) {
-      let msg = error.message;
-      try { const j = await error.context.json(); msg = `${MSG[j.error] || j.error}${j.detail ? ' · ' + j.detail : ''} [${j.error}]`; } catch (_) {}
-      throw new Error(msg);
+      const code = (error.message || '').trim();
+      throw new Error(`${FRIENDLY[code] || code || 'Something went wrong.'} [${code}]`);
     }
+    if (action === 'counts') return { counts: data };
+    if (action === 'list') return { users: data || [] };
     return data;
   }
 
@@ -301,8 +318,7 @@
       } catch (e) { btn.disabled = false; btn.textContent = 'Delete permanently'; $('#serr').textContent = e.message; }
     });
   }
-
-  function refresh() { loadCounts(); loadUsers(); }
+function refresh() { loadCounts(); loadUsers(); }
 
   /* ---------- boot ---------- */
   async function enter() {
