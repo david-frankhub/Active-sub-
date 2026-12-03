@@ -37,7 +37,7 @@
   async function loadAccount() {
     const uid = S.user.id;
     const [p, w, st, o] = await Promise.all([
-      sb.from('profiles').select('id, full_name, phone, email, role').eq('id', uid).maybeSingle(),
+      sb.from('profiles').select('id, full_name, phone, email, role, avatar_url, country, state').eq('id', uid).maybeSingle(),
       sb.from('wallets').select('balance').eq('user_id', uid).maybeSingle(),
       sb.from('app_settings').select('key, value'),
       sb.from('orders').select('id, kind, network, plan_name, recipient_phone, amount, status, created_at').order('created_at', { ascending: false }).limit(5)
@@ -87,6 +87,8 @@
         <div class="formerr" id="formerr" role="alert"></div>
         <button type="submit" class="primary" id="submit">${su ? 'Create account' : 'Log in'}</button>
       </form>
+      <div style="display:flex;align-items:center;gap:12px;margin:22px 0 18px;color:var(--muted);font-size:12px;font-weight:500"><span style="flex:1;height:1px;background:var(--line)"></span>or<span style="flex:1;height:1px;background:var(--line)"></span></div>
+      <button type="button" class="secondary" id="googleBtn" style="display:flex;align-items:center;justify-content:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.7 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"/></svg>Continue with Google</button>
       <p class="switch">${su ? 'Already have an account? <button type="button" data-mode="login">Log in</button>' : 'New to ActiveSub? <button type="button" data-mode="signup">Create an account</button>'}</p>
     </main>`);
     document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { authMode = b.dataset.mode; authNotice = ''; renderAuth(); }));
@@ -99,6 +101,12 @@
     });
     if (!su) $('#forgot').addEventListener('click', forgotPassword);
     $('#authForm').addEventListener('submit', submitAuth);
+    $('#googleBtn').addEventListener('click', signInWithGoogle);
+  }
+  async function signInWithGoogle() {
+    clearErrs();
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/' } });
+    if (error) $('#formerr').textContent = error.message;
   }
   function clearErrs() { document.querySelectorAll('.err').forEach(e => e.textContent = ''); document.querySelectorAll('.input').forEach(i => i.classList.remove('invalid')); const f = $('#formerr'); if (f) f.textContent = ''; }
   function bad(id, msg) { $('#err-' + id).textContent = msg; const i = $('#' + id); if (i && i.classList) i.classList.add('invalid'); return false; }
@@ -286,7 +294,7 @@
 
   function viewHome() {
     const first = esc((S.profile?.full_name || 'there').split(' ')[0]);
-    return `<div class="app-head"><div><div class="greet">Welcome back</div><h2>${first}</h2></div><div class="avatar" aria-hidden="true">${esc((S.profile?.full_name || 'A')[0].toUpperCase())}</div></div>
+    return `<div class="app-head"><div><div class="greet">Welcome back</div><h2>${first}</h2></div>${avatarHTML(S.profile)}</div>
       <div class="wallet"><div class="lbl">Wallet balance</div><div class="bal">${naira(S.balance)}</div><button data-act="sub" data-v="fund">Fund wallet</button></div>
       ${banner()}
       <div class="actions">
@@ -331,9 +339,10 @@
   function viewAccount() {
     const p = S.profile || {};
     return `<h2>Account</h2>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:18px">${avatarHTML(p)}<label class="secondary" style="cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px">Change photo<input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" hidden></label></div>
       <div class="field" style="margin-top:20px"><div class="field-head"><label for="aname">Full name</label></div><input class="input" id="aname" value="${esc(p.full_name)}" maxlength="80" autocomplete="name"><div class="err" id="err-aname"></div></div>
       <button class="secondary" data-act="savename">Save name</button>
-      <div class="list" style="margin-top:20px"><div class="row"><div class="s">Phone</div><div class="t">${esc(fmtPhone(p.phone) || '—')}</div></div><div class="row"><div class="s">Email</div><div class="t" style="overflow-wrap:anywhere;text-align:right">${esc(p.email || '')}</div></div></div>
+      <div class="list" style="margin-top:20px"><div class="row"><div class="s">Phone</div><div class="t">${esc(fmtPhone(p.phone) || '—')}</div></div><div class="row"><div class="s">Location</div><div class="t">${esc([p.state, p.country].filter(Boolean).join(', ') || '—')}</div></div><div class="row"><div class="s">Email</div><div class="t" style="overflow-wrap:anywhere;text-align:right">${esc(p.email || '')}</div></div></div>
       <p class="sub" style="margin-top:18px"><a href="terms.html" target="_blank" rel="noopener">Terms</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
       <div style="height:18px"></div><button class="secondary" data-act="logout" style="color:var(--err)">Log out</button>`;
   }
@@ -409,12 +418,108 @@
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user && !S.recovery && !$('#overlay')) loadAccount().then(() => { if (!S.sub && S.tab === 'home') renderApp(); }).catch(() => {}); });
 
+  /* ---------- profile completion ---------- */
+  const NG_STATES = ['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT (Abuja)', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'];
+  const COUNTRIES = ['Nigeria', 'Ghana', 'Cameroon', 'Benin', 'Togo', 'Niger', 'Other'];
+  const isProfileComplete = p => !!p && ['full_name', 'phone', 'country', 'state'].every(k => String(p[k] ?? '').trim() !== '');
+  const avatarHTML = (p, cls = 'avatar') => p?.avatar_url
+    ? `<img class="${cls}" src="${esc(p.avatar_url)}" alt="" style="object-fit:cover">`
+    : `<div class="${cls}" aria-hidden="true">${esc((p?.full_name || 'A')[0].toUpperCase())}</div>`;
+  let pendingAvatar = null;
+
+  function stateField(country, value = '') {
+    const label = country === 'Nigeria' ? 'State' : 'State or region';
+    const input = country === 'Nigeria'
+      ? `<select class="input" id="pstate"><option value="">Choose your state</option>${NG_STATES.map(s => `<option ${s === value ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>`
+      : `<input class="input" id="pstate" value="${esc(value)}" placeholder="State or region" autocomplete="address-level1">`;
+    return `<div class="field"><div class="field-head"><label for="pstate">${label}</label></div>${input}<div class="err" id="err-pstate"></div></div>`;
+  }
+
+  async function uploadAvatar(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Use a JPG, PNG or WebP image.');
+    if (file.size > 2 * 1024 * 1024) throw new Error('Image must be 2 MB or smaller.');
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = `${S.user.id}/avatar-${Date.now()}.${ext}`;
+    const { error } = await sb.storage.from('avatars').upload(path, file, { contentType: file.type, upsert: false });
+    if (error) throw error;
+    return sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+  }
+
+  function renderCompleteProfile() {
+    const p = S.profile || {};
+    const country = p.country || 'Nigeria';
+    mount(`<main class="content">
+      <div class="brand"><div class="logo" aria-hidden="true">A</div><span class="brand-name">ActiveSub</span></div>
+      <h1>Complete your profile</h1>
+      <p class="sub">We need these details to deliver your purchases and keep your account secure. Your photo is optional.</p>
+      <form id="profileForm" class="fade" novalidate>
+        <div style="display:flex;align-items:center;gap:16px;margin-top:22px">
+          <div id="avatarBox">${avatarHTML({ ...p, avatar_url: pendingAvatar ? null : p.avatar_url })}</div>
+          <label class="secondary" style="cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px">Choose photo<input type="file" id="avatarInput" accept="image/jpeg,image/png,image/webp" hidden></label>
+        </div>
+        <div class="field" style="margin-top:20px"><div class="field-head"><label for="pname">Full name</label></div><input class="input" id="pname" value="${esc(p.full_name || '')}" maxlength="80" autocomplete="name"><div class="err" id="err-pname"></div></div>
+        <div class="field"><div class="field-head"><label for="pphone">Phone number</label></div><input class="input" id="pphone" type="tel" inputmode="numeric" placeholder="080 0000 0000" maxlength="13" value="${esc(p.phone || '')}" autocomplete="tel"><div class="err" id="err-pphone"></div></div>
+        <div class="field"><div class="field-head"><label for="pcountry">Country</label></div><select class="input" id="pcountry">${COUNTRIES.map(c => `<option ${c === country ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+        <div id="stateBox">${stateField(country, p.state || '')}</div>
+        <div class="formerr" id="formerr" role="alert"></div>
+        <button type="submit" class="primary" id="submit">Save and continue</button>
+      </form>
+      <button class="secondary" id="profileLogout" style="margin-top:12px;color:var(--err)">Log out</button>
+    </main>`);
+    $('#profileForm').addEventListener('submit', saveProfile);
+    $('#profileLogout').addEventListener('click', () => sb.auth.signOut());
+  }
+
+  async function saveProfile(e) {
+    e.preventDefault(); clearErrs();
+    const name = $('#pname').value.trim();
+    const phone = $('#pphone').value.replace(/\s/g, '');
+    const country = $('#pcountry').value;
+    const state = $('#pstate').value.trim();
+    if (name.length < 2) return bad('pname', 'Enter your full name');
+    if (!/^0\d{10}$/.test(phone)) return bad('pphone', 'Enter an 11-digit number starting with 0');
+    if (!state) return bad('pstate', country === 'Nigeria' ? 'Choose your state' : 'Enter your state or region');
+    const btn = $('#submit'); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const update = { full_name: name, phone, country, state };
+      if (pendingAvatar) update.avatar_url = await uploadAvatar(pendingAvatar);
+      const { error } = await sb.from('profiles').update(update).eq('id', S.user.id);
+      if (error) throw error;
+      pendingAvatar = null;
+      S.profile = { ...(S.profile || {}), ...update };
+      toast('Profile saved');
+      route();
+    } catch (err) {
+      btn.disabled = false; btn.textContent = 'Save and continue';
+      $('#formerr').textContent = /duplicate|unique/i.test(err.message || '') ? 'That phone number is already linked to another account.' : (err.message || 'Could not save. Try again.');
+    }
+  }
+
+  // Delegated handlers for the photo pickers (the inputs are re-rendered with each screen).
+  document.addEventListener('change', async e => {
+    const t = e.target;
+    if (t.id === 'avatarInput' && t.files[0]) {
+      pendingAvatar = t.files[0];
+      $('#avatarBox').innerHTML = `<img class="avatar" src="${URL.createObjectURL(pendingAvatar)}" alt="" style="object-fit:cover">`;
+    }
+    if (t.id === 'pcountry') $('#stateBox').innerHTML = stateField(t.value, '');
+    if (t.id === 'photoInput' && t.files[0]) {
+      try {
+        const url = await uploadAvatar(t.files[0]);
+        const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', S.user.id);
+        if (error) throw error;
+        S.profile.avatar_url = url; renderApp(); toast('Photo updated');
+      } catch (err) { toast(err.message || 'Could not upload photo'); }
+      t.value = '';
+    }
+  });
+
   /* ---------- routing ---------- */
   async function route() {
     if (S.recovery) return renderRecovery();
     if (!S.user) { Object.assign(D, { phone: '', amount: '', plan: null }); S.profile = null; S.hist = { which: 'orders', orders: null, ledger: null }; S.tab = 'home'; S.sub = null; return renderAuth(); }
     mount('<main class="content"><div class="empty" style="margin:auto">Loading your account…</div></main>');
-    try { await loadAccount(); renderApp(); }
+    try { await loadAccount(); if (!isProfileComplete(S.profile)) return renderCompleteProfile(); renderApp(); }
     catch (err) { mount('<main class="content"><h1>Something went wrong</h1><p class="sub">We couldn’t load your account. Check your connection and try again.</p><button class="primary" id="retry">Retry</button></main>'); $('#retry').addEventListener('click', route); }
   }
   sb.auth.onAuthStateChange((event, session) => {
