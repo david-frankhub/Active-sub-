@@ -2,34 +2,72 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0A0F1C">
-<title>Privacy Policy – ActiveSub</title>
+<title>Privacy Policy · ActiveSub</title>
 <style>
-  body { margin: 0; background: #0A0F1C; color: #F5F8FC; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.6; }
-  main { max-width: 640px; margin: 0 auto; padding: 32px 24px 64px; }
-  h1 { font-size: 28px; letter-spacing: -.02em; }
-  h2 { font-size: 18px; margin-top: 28px; }
-  p, li { color: #C3CCDB; font-size: 15px; }
-  a { color: #10B981; font-weight: 600; }
-  .draft { background: #1A2439; border: 1px solid #26324A; border-radius: 12px; padding: 12px 16px; font-size: 13px; color: #8A97AD; }
+  :root { --bg:#0A0F1C; --card:#121A2B; --line:#26324A; --txt:#F5F8FC; --muted:#8A97AD; --acc:#10B981; color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--txt); line-height: 1.65; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 22px 60px; }
+  a { color: var(--acc); }
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; }
+  h1 { font-size: 30px; letter-spacing: -.02em; margin: 22px 0 6px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; }
+  p, li { color: #C9D2E0; font-size: 15px; margin-bottom: 10px; }
+  ul { padding-left: 20px; }
+  .updated { color: var(--muted); font-size: 13px; }
 </style>
 </head>
 <body>
-<main>
-  <p><a href="index.html">&larr; Back</a></p>
+<main class="wrap">
+  <a class="back" href="/">← Back to ActiveSub</a>
   <h1>Privacy Policy</h1>
-  <p class="draft">Draft placeholder. Have this reviewed and finalised before launching to real customers.</p>
-  <h2>What we collect</h2>
-  <p>Your name, phone number, email address, and your transaction history (purchases and wallet activity).</p>
-  <h2>How we use it</h2>
-  <p>To create and secure your account, process your purchases, send receipts and verification messages, and prevent fraud.</p>
-  <h2>Sharing</h2>
-  <p>We share only what is needed with the providers that deliver your airtime and data and process payments. We do not sell your personal data.</p>
-  <h2>Security</h2>
-  <p>Passwords are never stored in plain text, and payments are handled by our payment partners.</p>
-  <h2>Your choices</h2>
-  <p>You can ask us to correct or delete your account data. Contact details will be added here.</p>
+  <p class="updated">Last updated: 3 December 2026</p>
+
+  <p>This policy explains what ActiveSub collects when you create an account, buy airtime or data, or sign in, and how we use it.</p>
+
+  <h2>1. Information we collect</h2>
+  <ul>
+    <li><strong>Account details:</strong> your full name, email address, phone number and password (stored in encrypted form, never in plain text).</li>
+    <li><strong>Sign-in details:</strong> if you use Continue with Google, we receive your name and email address from Google. We don't receive your Google password.</li>
+    <li><strong>Transaction details:</strong> the phone numbers you buy for, the plans you buy, amounts, dates, wallet funding and wallet balance.</li>
+    <li><strong>Technical details:</strong> basic device and login information needed to keep your account secure.</li>
+  </ul>
+
+  <h2>2. How we use your information</h2>
+  <ul>
+    <li>To create and secure your account and log you in.</li>
+    <li>To deliver the airtime or data you buy and to keep a record of each purchase.</li>
+    <li>To send one-time codes for sign-up and password reset.</li>
+    <li>To prevent fraud and misuse, and to respond to support requests.</li>
+  </ul>
+  <p>We do not sell your personal information, and we do not use it for advertising.</p>
+
+  <h2>3. Who we share it with</h2>
+  <p>We share only what is needed to run the service:</p>
+  <ul>
+    <li><strong>Supabase:</strong> stores your account and transaction data.</li>
+    <li><strong>Google:</strong> handles sign-in if you choose Continue with Google.</li>
+    <li><strong>Our email provider:</strong> sends sign-up and password reset codes.</li>
+    <li><strong>Our airtime and data provider:</strong> receives the phone number and plan needed to complete your purchase.</li>
+    <li><strong>Payment providers:</strong> process wallet funding, when available.</li>
+  </ul>
+
+  <h2>4. How long we keep it</h2>
+  <p>We keep your account and transaction records for as long as your account is active, and for a period afterwards where the law or our financial records require it. You can ask us to delete your account at any time (see section 6).</p>
+
+  <h2>5. Security</h2>
+  <p>Your data is stored with row-level security, so each user can only see their own records. Passwords are hashed, and access to admin tools is limited to authorised staff. No system is perfectly secure, so please keep your password private and tell us straight away if you think your account has been used without your permission.</p>
+
+  <h2>6. Your choices</h2>
+  <ul>
+    <li>You can update your name and phone number in the app.</li>
+    <li>You can request a copy of your information, or ask us to delete your account, by emailing the address below.</li>
+  </ul>
+
+  <h2>7. Contact us</h2>
+  <p>For privacy questions or requests, email <a href="mailto:davidfrankdaniel79@gmail.com">davidfrankdaniel79@gmail.com</a>.</p>
 </main>
 </body>
 </html>
