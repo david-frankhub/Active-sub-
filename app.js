@@ -298,6 +298,7 @@
       <div class="wallet"><div class="lbl">Wallet balance</div><div class="bal">${naira(S.balance)}</div><button data-act="sub" data-v="fund">Fund wallet</button></div>
       ${banner()}
       ${promoCard()}
+      ${whatsappCard()}
       <div class="actions">
         <button class="act" data-act="sub" data-v="airtime"><span class="ic">☎</span>Buy airtime</button>
         <button class="act" data-act="sub" data-v="data"><span class="ic">⇅</span>Buy data</button>
@@ -352,9 +353,14 @@
     let body;
     if (S.sub === 'airtime') body = viewAirtime(); else if (S.sub === 'data') body = viewData(); else if (S.sub === 'fund') body = viewFund();
     else body = { home: viewHome, history: viewHistory, account: viewAccount }[S.tab]();
-    const tab = (id, label) => `<button data-act="tab" data-v="${id}" ${S.tab === id && !S.sub ? 'aria-current="page"' : ''}>${IC[id]}${label}</button>`;
+    const NAV_IC = {
+      data: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg>',
+      airtime: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>'
+    };
+    const item = (v, label, icon, on) => `<button data-act="nav" data-v="${v}" ${on ? 'aria-current="page"' : ''}>${icon}<span>${label}</span></button>`;
+    const bar = `<nav class="tabbar" aria-label="Main"><div class="in">${item('data', 'Data', NAV_IC.data, S.sub === 'data')}${item('airtime', 'Airtime', NAV_IC.airtime, S.sub === 'airtime')}<button class="fab" data-act="nav" data-v="home" aria-label="Home">${IC.home}</button>${item('history', 'History', IC.history, !S.sub && S.tab === 'history')}${item('account', 'Account', IC.account, !S.sub && S.tab === 'account')}</div></nav>`;
     const active = document.activeElement && document.activeElement.id;
-    mount(`<main class="content app fade">${body}</main><nav class="tabbar" aria-label="Main"><div class="in">${tab('home', 'Home')}${tab('history', 'History')}${tab('account', 'Account')}</div></nav>`);
+    mount(`<main class="content app fade">${body}</main>${bar}`);
     if (active && $('#' + active)) { const el = $('#' + active); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (_) {} }
     window.scrollTo(0, 0);
   }
@@ -400,6 +406,11 @@
     const el = e.target.closest('[data-act]'); if (!el) return;
     const v = el.dataset.v;
     switch (el.dataset.act) {
+      case 'nav': {
+        const dest = { data: ['home', 'data'], airtime: ['home', 'airtime'], home: ['home', null], history: ['history', null], account: ['account', null] }[v];
+        if (dest) { if (v === 'history') S.hist = { which: S.hist.which, orders: null, ledger: null }; navigate(dest[0], dest[1]); }
+        break;
+      }
       case 'tab': if (v === 'history') S.hist = { which: S.hist.which, orders: null, ledger: null }; navigate(v, null); break;
       case 'sub': navigate(S.tab, v); break;
       case 'back': if (history.state && history.state.sub) history.back(); else navigate(S.tab, null); break;
@@ -440,6 +451,16 @@
       <div style="font-size:18px;font-weight:700;margin-top:6px">${esc(p.title)}</div>
       ${p.body ? `<div style="font-size:14px;color:#D1FAE5;margin-top:6px;line-height:1.5">${esc(p.body)}</div>` : ''}
       ${link}</div>`;
+  }
+
+  // Static WhatsApp help card on the home screen (number comes from the "support" setting).
+  function whatsappCard() {
+    const wa = String((S.settings.support || {}).whatsapp || '').replace(/\D/g, '').replace(/^0/, '234');
+    if (!wa) return '';
+    const text = encodeURIComponent('Hello ActiveSub, I need help.');
+    return `<a href="https://wa.me/${wa}?text=${text}" target="_blank" rel="noopener" style="margin-top:16px;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:20px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:var(--txt)">
+      <span style="width:44px;height:44px;border-radius:14px;background:#25D366;display:grid;place-items:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A0F1C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.6-.8L3 21l1.9-5.1A8.4 8.4 0 1 1 21 11.5z"/></svg></span>
+      <span><span style="display:block;font-weight:700">Need help?</span><span style="display:block;font-size:13px;color:var(--muted);margin-top:2px">Chat with us on WhatsApp</span></span></a>`;
   }
 
   // Support buttons: edited from the app_settings row "support" (whatsapp number, email).
