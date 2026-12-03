@@ -297,6 +297,7 @@
     return `<div class="app-head"><div><div class="greet">Welcome back</div><h2>${first}</h2></div>${avatarHTML(S.profile)}</div>
       <div class="wallet"><div class="lbl">Wallet balance</div><div class="bal">${naira(S.balance)}</div><button data-act="sub" data-v="fund">Fund wallet</button></div>
       ${banner()}
+      ${promoCard()}
       <div class="actions">
         <button class="act" data-act="sub" data-v="airtime"><span class="ic">☎</span>Buy airtime</button>
         <button class="act" data-act="sub" data-v="data"><span class="ic">⇅</span>Buy data</button>
@@ -343,6 +344,7 @@
       <div class="field" style="margin-top:20px"><div class="field-head"><label for="aname">Full name</label></div><input class="input" id="aname" value="${esc(p.full_name)}" maxlength="80" autocomplete="name"><div class="err" id="err-aname"></div></div>
       <button class="secondary" data-act="savename">Save name</button>
       <div class="list" style="margin-top:20px"><div class="row"><div class="s">Phone</div><div class="t">${esc(fmtPhone(p.phone) || '—')}</div></div><div class="row"><div class="s">Location</div><div class="t">${esc([p.state, p.country].filter(Boolean).join(', ') || '—')}</div></div><div class="row"><div class="s">Email</div><div class="t" style="overflow-wrap:anywhere;text-align:right">${esc(p.email || '')}</div></div></div>
+      ${supportRows()}
       <p class="sub" style="margin-top:18px"><a href="terms.html" target="_blank" rel="noopener">Terms</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
       <div style="height:18px"></div><button class="secondary" data-act="logout" style="color:var(--err)">Log out</button>`;
   }
@@ -426,6 +428,30 @@
     ? `<img class="${cls}" src="${esc(p.avatar_url)}" alt="" style="object-fit:cover">`
     : `<div class="${cls}" aria-hidden="true">${esc((p?.full_name || 'A')[0].toUpperCase())}</div>`;
   let pendingAvatar = null;
+
+  // Promo card: edited from the app_settings row "promo" (enabled, title, body, optional https link).
+  function promoCard() {
+    const p = S.settings.promo;
+    if (!p || !p.enabled || !p.title) return '';
+    const link = p.link && /^https:\/\//.test(p.link)
+      ? `<a href="${esc(p.link)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:12px;color:#A7F3D0;font-weight:600">Learn more →</a>` : '';
+    return `<div style="margin-top:16px;padding:18px;border-radius:20px;background:linear-gradient(135deg,#1E3A8A,#0F766E);box-shadow:0 14px 30px rgba(15,118,110,.25)">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#A7F3D0;text-transform:uppercase">Offer</div>
+      <div style="font-size:18px;font-weight:700;margin-top:6px">${esc(p.title)}</div>
+      ${p.body ? `<div style="font-size:14px;color:#D1FAE5;margin-top:6px;line-height:1.5">${esc(p.body)}</div>` : ''}
+      ${link}</div>`;
+  }
+
+  // Support buttons: edited from the app_settings row "support" (whatsapp number, email).
+  function supportRows() {
+    const s = S.settings.support || {};
+    const wa = String(s.whatsapp || '').replace(/\D/g, '').replace(/^0/, '234');
+    const btn = 'display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;text-decoration:none';
+    const parts = [];
+    if (wa) parts.push(`<a class="secondary" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="${btn}">WhatsApp support</a>`);
+    if (s.email) parts.push(`<a class="secondary" href="mailto:${esc(s.email)}" style="${btn}">Email support</a>`);
+    return parts.length ? `<h3 style="margin:20px 0 10px">Support</h3><div style="display:grid;gap:10px">${parts.join('')}</div>` : '';
+  }
 
   function stateField(country, value = '') {
     const label = country === 'Nigeria' ? 'State' : 'State or region';
