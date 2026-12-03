@@ -358,7 +358,7 @@
   }
 
   /* ---------- ordering ---------- */
-  function openSheet(html) { closeSheet(); const o = document.createElement('div'); o.className = 'overlay'; o.id = 'overlay'; o.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`; o.addEventListener('click', e => { if (e.target === o && !D.busy) closeSheet(); }); document.body.appendChild(o); }
+  function openSheet(html) { closeSheet(); const o = document.createElement('div'); o.className = 'overlay'; o.id = 'overlay'; o.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`; o.addEventListener('click', e => { if (e.target === o && !D.busy) closeSheet(); }); document.body.appendChild(o); history.pushState({ app: true, tab: S.tab, sub: S.sub, sheet: true }, ''); }
   function closeSheet() { const o = $('#overlay'); if (o) o.remove(); }
   function startOrder(kind) {
     const phone = D.phone.replace(/\s/g, '');
@@ -398,9 +398,9 @@
     const el = e.target.closest('[data-act]'); if (!el) return;
     const v = el.dataset.v;
     switch (el.dataset.act) {
-      case 'tab': S.tab = v; S.sub = null; if (v === 'history') S.hist = { which: S.hist.which, orders: null, ledger: null }; renderApp(); break;
-      case 'sub': S.sub = v; renderApp(); break;
-      case 'back': S.sub = null; renderApp(); break;
+      case 'tab': if (v === 'history') S.hist = { which: S.hist.which, orders: null, ledger: null }; navigate(v, null); break;
+      case 'sub': navigate(S.tab, v); break;
+      case 'back': if (history.state && history.state.sub) history.back(); else navigate(S.tab, null); break;
       case 'net': D.net = v; D.plan = null; renderApp(); break;
       case 'plan': D.plan = v; renderApp(); break;
       case 'quick': D.amount = v; renderApp(); break;
@@ -512,6 +512,20 @@
       } catch (err) { toast(err.message || 'Could not upload photo'); }
       t.value = '';
     }
+  });
+
+  /* ---------- in-app history (phone back button) ---------- */
+  function navigate(tab, sub) {
+    S.tab = tab; S.sub = sub;
+    history.pushState({ app: true, tab, sub }, '');
+    renderApp();
+  }
+  window.addEventListener('popstate', e => {
+    if (!S.user || S.recovery) return;
+    if ($('#overlay')) { closeSheet(); return; } // back closes an open sheet first
+    const st = e.state && e.state.app ? e.state : { tab: 'home', sub: null };
+    S.tab = st.tab; S.sub = st.sub;
+    if (isProfileComplete(S.profile)) renderApp();
   });
 
   /* ---------- routing ---------- */
